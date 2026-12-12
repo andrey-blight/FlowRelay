@@ -1,0 +1,17 @@
+# Git started by a GUI may not have uv's default install directory on PATH.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: Ruff (backend)
+        language: unsupported
+        entry: sh -c 'PATH="$PATH:$HOME/.local/bin" uv run --locked --directory backend ruff check .'
+        always_run: true
+        pass_filenames: false
+
+      - id: pytest
+        name: pytest (backend)
+        language: unsupported
+        entry: sh -c 'PATH="$PATH:$HOME/.local/bin" uv run --locked --directory backend python -m pytest -q'
+        always_run: true
+        pass_filenames: false
