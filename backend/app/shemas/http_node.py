@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from app.nodes import NodeType
-from app.nodes.shemas import HttpNodeError, HttpNodeOutput, HttpNodeParams
+from app.nodes.http_request.shemas import HttpNodeError, HttpNodeOutput, HttpNodeParams
 
 
 class ExecuteStatus(StrEnum):
