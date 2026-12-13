@@ -1,16 +1,22 @@
-from fastapi import APIRouter, status
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter
 
 from app.api.dependencies import HttpClientDep
-from app.nodes.http_node import execute_get
+from app.nodes.shemas import HttpNodeOutput
+from app.shemas.http_node import ExecuteRequest, ExecuteResponse, ExecuteResult
 
 router = APIRouter(prefix="/nodes", tags=["Nodes"])
 
 
-@router.get("/http_get")
-async def test_http_node(
-    url: str,
-    client: HttpClientDep,
-) -> JSONResponse:
-    result = await execute_get(client=client, url=url)
-    return JSONResponse(status_code=status.HTTP_200_OK, content=result)
+@router.post("/execute")
+async def execute(
+    client: HttpClientDep,  # noqa: ARG001
+    request: ExecuteRequest,
+) -> ExecuteResponse:
+    return ExecuteResponse(
+        run_id=request.run_id,
+        node_id=request.node_id,
+        attempt_id=request.attempt_id,
+        result=ExecuteResult(
+            status="success", output=HttpNodeOutput(status=200, body={"success": True})
+        ),
+    )
