@@ -9,6 +9,13 @@ repos:
         always_run: true
         pass_filenames: false
 
+      - id: ruff-format
+        name: Ruff format (backend)
+        language: unsupported
+        entry: sh -c 'PATH="$PATH:$HOME/.local/bin" uv run --locked --directory backend ruff format --check .'
+        always_run: true
+        pass_filenames: false
+
       - id: pytest
         name: pytest (backend)
         language: unsupported
