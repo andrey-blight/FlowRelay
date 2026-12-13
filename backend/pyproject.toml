@@ -3,20 +3,18 @@ name = "backend"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-authors = [
-    { name = "andrey-blight", email = "kizhinov05@gmail.com" }
-]
+authors = [{ name = "andrey-blight", email = "kizhinov05@gmail.com" }]
 requires-python = ">=3.13"
 dependencies = [
     "fastapi[standard]>=0.168.0",
+    "httpx>=0.29.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "structlog>=26.1.0",
 ]
 
 [dependency-groups]
-dev = [
-    "pre-commit>=4.7.0",
-    "pytest>=9.2.0",
-    "ruff>=0.17.7",
-]
+dev = ["pre-commit>=4.7.0", "pytest>=9.2.0", "respx>=0.23.1", "ruff>=0.17.7"]
 
 [tool.ruff]
 line-length = 100
@@ -24,10 +22,18 @@ line-length = 100
 [tool.ruff.lint]
 select = ["ALL"]
 ignore = [
-    "CPY001",  # No copyright header required.
-    "D1",      # Check existing docstrings without requiring one on every symbol.
+    "CPY001", # No copyright header required.
+    "D1",     # Check existing docstrings without requiring one on every symbol.
     # Leave whitespace, quoting and trailing commas to the formatter.
-    "W191", "E111", "E114", "E117", "D206", "D300", "Q", "COM812", "COM819",
+    "W191",
+    "E111",
+    "E114",
+    "E117",
+    "D206",
+    "D300",
+    "Q",
+    "COM812",
+    "COM819",
 ]
 
 [tool.ruff.lint.pydocstyle]
@@ -40,8 +46,17 @@ convention = "google"
 # FastAPI and Pydantic inspect these annotations at runtime.
 runtime-evaluated-base-classes = ["pydantic.BaseModel"]
 runtime-evaluated-decorators = [
-    "fastapi.FastAPI.get", "fastapi.FastAPI.post", "fastapi.FastAPI.put",
-    "fastapi.FastAPI.patch", "fastapi.FastAPI.delete",
-    "fastapi.APIRouter.get", "fastapi.APIRouter.post", "fastapi.APIRouter.put",
-    "fastapi.APIRouter.patch", "fastapi.APIRouter.delete",
+    "fastapi.FastAPI.get",
+    "fastapi.FastAPI.post",
+    "fastapi.FastAPI.put",
+    "fastapi.FastAPI.patch",
+    "fastapi.FastAPI.delete",
+    "fastapi.APIRouter.get",
+    "fastapi.APIRouter.post",
+    "fastapi.APIRouter.put",
+    "fastapi.APIRouter.patch",
+    "fastapi.APIRouter.delete",
 ]
+
+[tool.pytest.ini_options]
+anyio_mode = "auto"
