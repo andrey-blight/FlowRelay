@@ -1,5 +1,6 @@
 from enum import StrEnum
 from http import HTTPMethod, HTTPStatus
+from typing import Literal
 
 from pydantic import BaseModel, HttpUrl, JsonValue
 
@@ -12,14 +13,10 @@ class HttpNodeErrorKind(StrEnum):
 
 
 class HttpNodeParams(BaseModel):
-    method: HTTPMethod
+    method: Literal[HTTPMethod.GET] = HTTPMethod.GET
     url: HttpUrl
 
 
 class HttpNodeOutput(BaseModel):
     status_code: HTTPStatus
     body: JsonValue
-
-
-class HttpNodeError(BaseModel):
-    kind: HttpNodeErrorKind

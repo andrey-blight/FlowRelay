@@ -2,7 +2,7 @@ import httpx
 
 from app.nodes import NodeType
 from app.nodes.base import Node
-from app.nodes.http_request.http_node import HttpRequestNode
+from app.nodes.http_request.node import HttpRequestNode
 
 
 class NodeRegistry:

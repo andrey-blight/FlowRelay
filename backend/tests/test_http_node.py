@@ -6,15 +6,16 @@ import pytest
 import respx
 from pydantic import HttpUrl
 
-from app.nodes import NodeType
-from app.nodes.http_request.http_node import HttpRequestNode
-from app.nodes.http_request.shemas import (
-    HttpNodeError,
-    HttpNodeErrorKind,
+from app.contract.execution import (
+    ExecutePayload,
     HttpNodeOutput,
     HttpNodeParams,
+    NodeError,
+    NodeFailure,
+    NodeSuccess,
 )
-from app.shemas.http_node import ExecuteFailedResult, ExecutePayload, ExecuteSuccessResult
+from app.nodes import NodeType
+from app.nodes.http_request.node import HttpNodeErrorKind, HttpRequestNode
 
 URL = "https://example.com/mock_url"
 
@@ -22,22 +23,22 @@ URL = "https://example.com/mock_url"
 @pytest.mark.parametrize(
     "result",
     [
-        ExecuteSuccessResult(
+        NodeSuccess(
             output=HttpNodeOutput(
                 status_code=HTTPStatus.OK,
                 body={"id": 42, "name": "Андрей", "active": True, "orders": [100, 101]},
             )
         ),
-        ExecuteSuccessResult(
+        NodeSuccess(
             output=HttpNodeOutput(status_code=HTTPStatus.OK, body=[{"id": 1}, {"id": 2}]),
         ),
-        ExecuteSuccessResult(
+        NodeSuccess(
             output=HttpNodeOutput(status_code=HTTPStatus.OK, body=None),
         ),
     ],
 )
 @respx.mock
-async def test_execute_get_success(result: ExecuteSuccessResult) -> None:
+async def test_execute_get_success(result: NodeSuccess) -> None:
     route = respx.get(URL).mock(
         return_value=httpx.Response(
             result.output.status_code, content=json.dumps(result.output.body)
@@ -70,7 +71,7 @@ async def test_execute_get_http_status_error() -> None:
             )
         )
 
-    assert response == ExecuteFailedResult(error=HttpNodeError(kind=HttpNodeErrorKind.BAD_STATUS))
+    assert response == NodeFailure(error=NodeError(kind=HttpNodeErrorKind.BAD_STATUS))
     assert route.call_count == 1
 
 
@@ -98,7 +99,7 @@ async def test_execute_get_request_error(
             )
         )
 
-    assert response == ExecuteFailedResult(error=HttpNodeError(kind=expected_kind))
+    assert response == NodeFailure(error=NodeError(kind=expected_kind))
     assert route.call_count == 1
 
 
@@ -114,7 +115,7 @@ async def test_execute_get_decode_error() -> None:
             )
         )
 
-    assert response == ExecuteFailedResult(error=HttpNodeError(kind=HttpNodeErrorKind.DECODE_ERROR))
+    assert response == NodeFailure(error=NodeError(kind=HttpNodeErrorKind.DECODE_ERROR))
     assert route.call_count == 1
 
 
@@ -130,5 +131,5 @@ async def test_execute_get_unicode_error() -> None:
             )
         )
 
-    assert response == ExecuteFailedResult(error=HttpNodeError(kind=HttpNodeErrorKind.DECODE_ERROR))
+    assert response == NodeFailure(error=NodeError(kind=HttpNodeErrorKind.DECODE_ERROR))
     assert route.call_count == 1

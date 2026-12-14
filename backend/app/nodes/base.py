@@ -1,7 +1,7 @@
 from typing import Protocol
 
-from app.shemas.http_node import ExecutePayload, ExecuteResult
+from app.contract.execution import ExecutePayload, NodeResult
 
 
 class Node(Protocol):
-    async def execute(self, payload: ExecutePayload) -> ExecuteResult: ...
+    async def execute(self, payload: ExecutePayload) -> NodeResult: ...

@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from app import worker
 from app.api.dependencies import NodeRegistryDep
-from app.shemas.http_node import ExecuteRequest, ExecuteResponse
+from app.api.shemas.nodes import ExecuteRequest, ExecuteResponse
 
 router = APIRouter(prefix="/nodes", tags=["Nodes"])
 
