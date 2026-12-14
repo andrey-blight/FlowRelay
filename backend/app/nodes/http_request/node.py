@@ -5,7 +5,7 @@ import httpx
 import structlog
 
 from app.contract.execution import ExecutePayload, NodeError, NodeFailure, NodeResult, NodeSuccess
-from app.nodes.http_request.shemas import (
+from app.nodes.http_request.schemas import (
     HttpNodeErrorKind,
     HttpNodeOutput,
 )

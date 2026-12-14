@@ -4,7 +4,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field
 
 from app.nodes import NodeType
-from app.nodes.http_request.shemas import HttpNodeOutput, HttpNodeParams
+from app.nodes.http_request.schemas import HttpNodeOutput, HttpNodeParams
 
 
 class ExecuteStatus(StrEnum):
