@@ -1,75 +1,121 @@
 import json
+from http import HTTPMethod, HTTPStatus
 
 import httpx
-import pydantic
 import pytest
 import respx
-from structlog.testing import capture_logs
+from pydantic import HttpUrl
 
-from app.nodes.http_node import execute_get
+from app.contract.execution import (
+    ExecutePayload,
+    HttpNodeOutput,
+    HttpNodeParams,
+    NodeError,
+    NodeFailure,
+    NodeSuccess,
+)
+from app.nodes import NodeType
+from app.nodes.http_request.node import HttpNodeErrorKind, HttpRequestNode
 
 URL = "https://example.com/mock_url"
 
 
 @pytest.mark.parametrize(
-    "response_json",
+    "result",
     [
-        {"id": 42, "name": "Андрей", "active": True, "orders": [100, 101]},
-        [{"id": 1}, {"id": 2}],
-        None,
+        NodeSuccess(
+            output=HttpNodeOutput(
+                status_code=HTTPStatus.OK,
+                body={"id": 42, "name": "Андрей", "active": True, "orders": [100, 101]},
+            )
+        ),
+        NodeSuccess(
+            output=HttpNodeOutput(status_code=HTTPStatus.OK, body=[{"id": 1}, {"id": 2}]),
+        ),
+        NodeSuccess(
+            output=HttpNodeOutput(status_code=HTTPStatus.OK, body=None),
+        ),
     ],
 )
 @respx.mock
-async def test_execute_get_success(response_json: pydantic.JsonValue) -> None:
-    route = respx.get(URL).mock(return_value=httpx.Response(200, content=json.dumps(response_json)))
-    async with httpx.AsyncClient() as client:
-        response = await execute_get(client, URL)
+async def test_execute_get_success(result: NodeSuccess) -> None:
+    route = respx.get(URL).mock(
+        return_value=httpx.Response(
+            result.output.status_code, content=json.dumps(result.output.body)
+        )
+    )
 
-    assert response == response_json
+    async with httpx.AsyncClient() as client:
+        http_node = HttpRequestNode(client)
+        response = await http_node.execute(
+            ExecutePayload(
+                type=NodeType.HTTP_REQUEST,
+                params=HttpNodeParams(method=HTTPMethod.GET, url=HttpUrl(URL)),
+            )
+        )
+
+    assert response == result
     assert route.call_count == 1
 
 
 @respx.mock
 async def test_execute_get_http_status_error() -> None:
     route = respx.get(URL).mock(return_value=httpx.Response(500, text="Internal Server Error"))
-    async with httpx.AsyncClient() as client:
-        with pytest.raises(httpx.HTTPStatusError) as exc_info:
-            await execute_get(client, URL)
 
-    assert exc_info.value.response.status_code == 500
+    async with httpx.AsyncClient() as client:
+        http_node = HttpRequestNode(client)
+        response = await http_node.execute(
+            ExecutePayload(
+                type=NodeType.HTTP_REQUEST,
+                params=HttpNodeParams(method=HTTPMethod.GET, url=HttpUrl(URL)),
+            )
+        )
+
+    assert response == NodeFailure(error=NodeError(kind=HttpNodeErrorKind.BAD_STATUS))
     assert route.call_count == 1
 
 
 @pytest.mark.parametrize(
-    ("error_type", "expected_event"),
+    ("error_type", "expected_kind"),
     [
-        (httpx.ReadTimeout, "http_get_timeout"),
-        (httpx.ConnectTimeout, "http_get_timeout"),
-        (httpx.ConnectError, "http_get_network_error"),
+        (httpx.ReadTimeout, HttpNodeErrorKind.TIMEOUT),
+        (httpx.ConnectTimeout, HttpNodeErrorKind.TIMEOUT),
+        (httpx.ConnectError, HttpNodeErrorKind.NETWORK_ERROR),
     ],
 )
 @respx.mock
 async def test_execute_get_request_error(
     error_type: type[httpx.RequestError],
-    expected_event: str,
+    expected_kind: HttpNodeErrorKind,
 ) -> None:
     route = respx.get(URL).mock(side_effect=error_type)
-    async with httpx.AsyncClient() as client:
-        with capture_logs() as logs, pytest.raises(error_type):
-            await execute_get(client, URL)
 
+    async with httpx.AsyncClient() as client:
+        http_node = HttpRequestNode(client)
+        response = await http_node.execute(
+            ExecutePayload(
+                type=NodeType.HTTP_REQUEST,
+                params=HttpNodeParams(method=HTTPMethod.GET, url=HttpUrl(URL)),
+            )
+        )
+
+    assert response == NodeFailure(error=NodeError(kind=expected_kind))
     assert route.call_count == 1
-    warnings = [entry["event"] for entry in logs if entry["log_level"] == "warning"]
-    assert warnings == [expected_event]
 
 
 @respx.mock
 async def test_execute_get_decode_error() -> None:
     route = respx.get(URL).mock(return_value=httpx.Response(200, text='{"id": 42, "name":'))
     async with httpx.AsyncClient() as client:
-        with pytest.raises(json.JSONDecodeError):
-            await execute_get(client, URL)
+        http_node = HttpRequestNode(client)
+        response = await http_node.execute(
+            ExecutePayload(
+                type=NodeType.HTTP_REQUEST,
+                params=HttpNodeParams(method=HTTPMethod.GET, url=HttpUrl(URL)),
+            )
+        )
 
+    assert response == NodeFailure(error=NodeError(kind=HttpNodeErrorKind.DECODE_ERROR))
     assert route.call_count == 1
 
 
@@ -77,7 +123,13 @@ async def test_execute_get_decode_error() -> None:
 async def test_execute_get_unicode_error() -> None:
     route = respx.get(URL).mock(return_value=httpx.Response(200, content=b"\xff"))
     async with httpx.AsyncClient() as client:
-        with pytest.raises(UnicodeDecodeError):
-            await execute_get(client, URL)
+        http_node = HttpRequestNode(client)
+        response = await http_node.execute(
+            ExecutePayload(
+                type=NodeType.HTTP_REQUEST,
+                params=HttpNodeParams(method=HTTPMethod.GET, url=HttpUrl(URL)),
+            )
+        )
 
+    assert response == NodeFailure(error=NodeError(kind=HttpNodeErrorKind.DECODE_ERROR))
     assert route.call_count == 1
